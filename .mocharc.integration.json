@@ -1,0 +1,6 @@
+{
+  "spec": "tests/integration/**/*.spec.js",
+  "reporter": "spec",
+  "timeout": 5000
+}
+

@@ -1,0 +1,46 @@
+{
+  "name": "h5p-js-testing-shared",
+  "version": "0.1.0",
+  "description": "Shared H5P JS testing package: a runner-agnostic harness for legacy global-IIFE libraries, generic collaborator mocks (EventDispatcher/Presave), and mock↔real contract suites. Consumed as a plain npm (GitHub) dependency — NOT a real H5P library. Future home for shared Playwright page-object models.",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json"
+  },
+  "sideEffects": false,
+  "files": [
+    "index.js",
+    "src/"
+  ],
+  "scripts": {
+    "test": "npm run test:unit",
+    "test:unit": "mocha",
+    "test:unit:watch": "mocha --watch",
+    "test:integration": "mocha --config .mocharc.integration.json"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/h5p/h5p-js-testing-shared.git"
+  },
+  "license": "MIT",
+  "peerDependencies": {
+    "global-jsdom": "^24.0.0",
+    "jquery": "^3.7.1",
+    "jsdom": "^24.1.0"
+  },
+  "peerDependenciesMeta": {
+    "global-jsdom": { "optional": true },
+    "jquery": { "optional": true },
+    "jsdom": { "optional": true }
+  },
+  "devDependencies": {
+    "chai": "^4.4.1",
+    "global-jsdom": "^24.0.0",
+    "h5p-editor-php-library": "github:h5p/h5p-editor-php-library#unit_test_spike",
+    "h5p-js-library": "github:h5p/h5p-php-library#unit_test_spike",
+    "jquery": "^3.7.1",
+    "jsdom": "^24.1.0",
+    "mocha": "^10.4.0"
+  }
+}
+
