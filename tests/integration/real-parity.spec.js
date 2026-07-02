@@ -4,7 +4,7 @@
  * Integration / contract tier for the shared package: run the contract suites against
  * the REAL H5P core JS (resolved by `loadRealCore`).
  *
- * This is the OTHER half of the mock-fidelity loop. `tests/unit/mock-fidelity.spec.js`
+ * This is the OTHER half of the mock↔real parity loop. `tests/unit/mock-parity.spec.js`
  * runs the same contracts against the mocks; this file runs them against the real
  * implementations. If both tiers pass, the mock is a faithful stand-in and any drift in
  * the real core surfaces here. This package is the single, central home for that check —

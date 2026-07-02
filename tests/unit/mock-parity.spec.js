@@ -10,7 +10,7 @@
  *     contract and are internally consistent — the exact modules the unit tier ships.
  *
  * The *same* contract suites run against the REAL H5P core JS in the integration tier
- * (tests/integration/real-fidelity.spec.js). If both pass, the mock is a faithful
+ * (tests/integration/real-parity.spec.js). If both pass, the mock is a faithful
  * stand-in; drift shows up as a failure in one tier.
  */
 
@@ -23,7 +23,7 @@ const {
 
 const ctx = { describe, it, expect };
 
-describe('shared package — mock fidelity (unit tier)', function () {
+describe('shared package — mock parity (unit tier)', function () {
   contracts.eventDispatcher(function () {
     const EventDispatcher = makeEventDispatcher();
     return new EventDispatcher();
