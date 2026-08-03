@@ -18,10 +18,14 @@
  *    missing or the content is undefined.
  *  - `exceptions.InvalidContentSemanticsException` is a constructor whose instances are
  *    throwable and carry a string `.name`.
+ *  - `validateScore(score)`: returns `true` for a non-negative integer, throws for a
+ *    negative or non-integer score (added when `H5P.MultiChoice`'s `presave.js` needed
+ *    it — TrueFalse never called it, but the surface is generic, not per-type).
  * Deliberately NOT asserted: the exact `.name` string and `.code` — the mock hardcodes
- * `.name = 'InvalidContentSemanticsException'`; the real one derives `.name` from its
- * first argument and sets `.code = 'H5P-P500'`. That drift is documented and the
- * mocked surface is kept minimal on purpose.
+ * `.name = 'InvalidContentSemanticsException'` / `'InvalidMaxScoreException'`; the real
+ * ones derive `.name` from an argument (or hardcode it) and set `.code`
+ * (`'H5P-P500'` / `'H5P-P400'`). That drift is documented and the mocked surface is kept
+ * minimal on purpose.
  *
  * @param {() => object} getPresave factory returning the Presave surface
  *        (mock object, or the real `Presave` class with statics)
@@ -66,6 +70,24 @@ module.exports = function presaveContract(getPresave, ctx) {
         }
         expect(thrown).to.be.an('object');
         expect(thrown.name).to.be.a('string');
+      });
+    });
+
+    describe('validateScore', function () {
+      it('returns true for a valid non-negative integer score', function () {
+        const P = getPresave();
+        expect(P.validateScore(0)).to.equal(true);
+        expect(P.validateScore(3)).to.equal(true);
+      });
+
+      it('throws for a negative score', function () {
+        const P = getPresave();
+        expect(function () { P.validateScore(-1); }).to.throw();
+      });
+
+      it('throws for a non-integer score', function () {
+        const P = getPresave();
+        expect(function () { P.validateScore('not-a-number'); }).to.throw();
       });
     });
   });

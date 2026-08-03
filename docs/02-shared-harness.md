@@ -85,15 +85,18 @@ contract. If you need one, [grow the contract](./03-contracts-and-parity.md).
 
 ### `makePresaveStub()`
 
-Stub for `H5PEditor.Presave` exposing the two members every `presave.js` reads:
-`checkNestedRequirements(content, 'content.question')` and
-`exceptions.InvalidContentSemanticsException`.
+Stub for `H5PEditor.Presave` exposing the members every `presave.js` reads:
+`checkNestedRequirements(content, 'content.question')`, `validateScore(score)`, and
+`exceptions.{InvalidContentSemanticsException, InvalidMaxScoreException}`.
 
 > **Documented drift:** the mock's `InvalidContentSemanticsException(message)` hardcodes
 > `.name = 'InvalidContentSemanticsException'`; the **real** one takes the *name* first and
-> sets `.code = 'H5P-P500'`. The shared contract asserts only what both honor. If your
-> content type cares about the real exception shape, pin it in an **integration** test (see
-> TrueFalse's `presave-real.spec.js`).
+> sets `.code = 'H5P-P400'`/`'H5P-P500'`. The shared contract asserts only what both honor.
+> If your content type cares about the real exception shape, pin it in an **integration**
+> test (see TrueFalse's `presave-real.spec.js`).
+>
+> `validateScore` was added when `H5P.MultiChoice`'s `presave.js` needed it (TrueFalse never
+> called it) — grown here, in the shared mock + contract, rather than stubbed per-repo.
 
 ## Per-type stubs stay in the content type
 

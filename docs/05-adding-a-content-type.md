@@ -157,6 +157,39 @@ MultiChoice is meaningfully harder than TrueFalse — record what you learn in
   **grow the contract in this package** ([03](./03-contracts-and-parity.md)) rather than
   stubbing locally.
 
+## Worked notes: DragQuestion (widest global surface; webpack-built runtime file)
+
+DragQuestion has the widest global surface ported so far. Full details in
+[06](./06-gotchas-and-field-notes.md)'s "DragQuestion-specific" section — summary:
+
+- **The runtime file is a webpack-built, minified bundle** (`h5p-drag-question.js`,
+  built from `src/drag-question.js` per `webpack.config.js`) — but it's still checked in
+  as a plain global-IIFE with no build step required to load it in the harness. Confirm
+  this for any future content type with its own `webpack.config.js`/`src/`: check whether
+  `library.json`'s `preloadedJs` points at the checked-in root file (pre-built, Tier-2) or
+  a `dist/` path expected to be regenerated (a different story).
+- **Load-time vs. render-time globals matter.** `H5P.jQuery`/`H5P.EventDispatcher`/
+  `H5P.Question` are read while the script *evaluates* (so they must exist before
+  `loadScript()`, not just before construction); `H5P.JoubelUI`/`H5P.Components` are only
+  reached from the DOM-render path (`registerDomElements`). Construction-time-only unit
+  specs never need the latter to be behaviorally faithful — just present enough not to
+  throw if a future spec reaches them.
+- **A `library.json` dependency doesn't guarantee a direct global read.** `jQuery.ui` is
+  listed as a dependency but the bundle never reads it directly — it's presumably used
+  internally by whatever `H5P.Components.Draggable` does at runtime, which this harness
+  stubs wholesale. Don't assume every `preloadedDependencies` entry needs its own local
+  stub; verify by reading what the file under test actually touches.
+- **Compose collaborator mocks per-instance where the shipped code constructs more than
+  one.** DragQuestion wires several `this.on(...)` listeners per `H5P.Question` instance
+  and some specs construct multiple instances per test — its `H5P.Question` stub calls
+  `EventDispatcher.call(this)` inside the constructor (not shared via the prototype) to
+  avoid cross-instance listener leakage.
+- **Sibling content types can diverge in similar-looking upgrade/presave logic.** Don't
+  assume parity with MultiChoice's equivalent step just because the step number/purpose
+  looks similar — DragQuestion's title-metadata upgrade step does NOT strip HTML (unlike
+  MultiChoice's), and its presave `multiple`-element scoring has its own, distinct
+  quirk from MultiChoice's `Math.max(...,1)` one. Verify by reading the actual code.
+
 ## Checklist
 
 - [ ] `behavior_spec.md` with tiered, bound expectations.

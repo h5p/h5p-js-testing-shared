@@ -49,18 +49,24 @@ function makeEventDispatcher() {
 /**
  * Stub for `H5PEditor.Presave` used by every legacy `presave.js`.
  *
- * Mirrors the two members those scripts read: `checkNestedRequirements` and
- * `exceptions.InvalidContentSemanticsException`.
+ * Mirrors the members those scripts read: `checkNestedRequirements`, `validateScore`,
+ * and `exceptions.{InvalidContentSemanticsException, InvalidMaxScoreException}`.
+ *
+ * `validateScore` was added because `H5P.MultiChoice`'s `presave.js` calls
+ * `presave.validateScore(score)` (unlike TrueFalse, which never did) — grown here per
+ * docs/03-contracts-and-parity.md rather than stubbed locally in a content type.
  *
  * Known, documented drift vs. the real `Presave` (validated by the contract tier):
  *  - the real `InvalidContentSemanticsException(name, message)` takes the *name* as its
  *    first argument and sets `.code = 'H5P-P500'`; this mock takes the *message* and
  *    hardcodes `.name = 'InvalidContentSemanticsException'`. The shared contract asserts
  *    only what both honor (a throwable with a string `.name`), so the drift is contained.
+ *  - same shape of drift for `InvalidMaxScoreException`: the real one sets
+ *    `.code = 'H5P-P400'`; the mock only hardcodes `.name`.
  *
  * DOM/jQuery: none.
  *
- * @returns {{checkNestedRequirements: Function, exceptions: object}}
+ * @returns {{checkNestedRequirements: Function, validateScore: Function, exceptions: object}}
  */
 function makePresaveStub() {
   function InvalidContentSemanticsException(message) {
@@ -69,6 +75,19 @@ function makePresaveStub() {
   }
   InvalidContentSemanticsException.prototype = Object.create(Error.prototype);
   InvalidContentSemanticsException.prototype.constructor = InvalidContentSemanticsException;
+
+  function InvalidMaxScoreException(message) {
+    this.name = 'InvalidMaxScoreException';
+    this.message = message;
+  }
+  InvalidMaxScoreException.prototype = Object.create(Error.prototype);
+  InvalidMaxScoreException.prototype.constructor = InvalidMaxScoreException;
+
+  function isInt(value) {
+    return !isNaN(value) && (function (x) {
+      return (x | 0) === x;
+    })(parseFloat(value));
+  }
 
   return {
     /**
@@ -87,8 +106,19 @@ function makePresaveStub() {
       }
       return true;
     },
+    /**
+     * validateScore(score): true for a non-negative integer score, else throws
+     * `exceptions.InvalidMaxScoreException`. Mirrors the real static `Presave.validateScore`.
+     */
+    validateScore: function (score) {
+      if (!isInt(score) || score < 0) {
+        throw new this.exceptions.InvalidMaxScoreException();
+      }
+      return true;
+    },
     exceptions: {
-      InvalidContentSemanticsException: InvalidContentSemanticsException
+      InvalidContentSemanticsException: InvalidContentSemanticsException,
+      InvalidMaxScoreException: InvalidMaxScoreException
     }
   };
 }
