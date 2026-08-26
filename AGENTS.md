@@ -72,6 +72,10 @@ const {
 ## Where to look
 
 - **New here / need the concepts:** [docs/README.md](./docs/README.md) (start there).
+- **Why the tests look like this** (global-IIFE, load-time vs. construction-time globals, the
+  stub catalogue, unit vs. integration on one file):
+  [docs/07-testing-legacy-code.md](./docs/07-testing-legacy-code.md) — **read this before your
+  first content type.**
 - **Adding tests to a new content type (MultiChoice, Drag, …):**
   [docs/05-adding-a-content-type.md](./docs/05-adding-a-content-type.md).
 - **Something surprised you:** [docs/06-gotchas-and-field-notes.md](./docs/06-gotchas-and-field-notes.md)

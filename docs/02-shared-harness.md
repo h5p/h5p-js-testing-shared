@@ -14,6 +14,11 @@ H5P.TrueFalse.AnswerGroup = (function ($, EventDispatcher) { /* … */ })(H5P.jQ
 To test these in Node you must **build the globals first, evaluate the file, then read the
 result off the global namespace.** The harness automates exactly that.
 
+> This doc is the **API reference** for the harness. For the reasoning behind it — why
+> `require()` can't work, and the critical distinction between globals read at **load time**
+> vs. **construction time** vs. **render time** — read
+> [07 · Testing legacy code](./07-testing-legacy-code.md) first.
+
 ## `createHarness(libRoot)`
 
 The harness cannot know your library's root, so it's a factory bound to it:

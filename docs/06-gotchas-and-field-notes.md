@@ -161,6 +161,10 @@ top of each section is fine. Each entry: **symptom → cause → fix**.
 - **Takeaway for the next wide-surface type:** always split "read at script-load time"
   from "read at render/interaction time" — it changes what MUST be stubbed vs. what only
   needs to exist.
+- **Promoted:** this is not a DragQuestion quirk — it is a general property of every
+  global-IIFE file, and it is now documented as a first-class principle in
+  [07 · Load-time vs. construction-time globals](./07-testing-legacy-code.md#3-load-time-vs-construction-time-globals).
+  The entry above is kept as the worked DragQuestion example.
 
 ### `jQuery.ui` is a `library.json` dependency but is NEVER read directly by the bundle
 

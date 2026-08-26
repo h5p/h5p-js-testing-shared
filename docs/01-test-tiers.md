@@ -30,6 +30,10 @@ This is the rule that decides what a unit test is allowed to touch:
 - **Pure files → no DOM/jQuery at all** (`upgrades.js`, `presave.js`). These are the easiest,
   highest-value first targets.
 
+> **Why this rule exists at all** — i.e. what "H5P-internal" means structurally, and why you
+> can't just `require()` these files — is covered in
+> [07 · Testing legacy code](./07-testing-legacy-code.md).
+
 ## Why the split exists
 
 - **Speed & reproducibility:** the unit tier has no network, no browser, no real core, so it

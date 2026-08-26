@@ -17,6 +17,43 @@ Both install **no-build**: `npm install github:…` runs `prepare` (which they d
 the publish/build lifecycle, so a plain `require()` works with no compile step. A tight
 `files` whitelist ships only the curated surface.
 
+## Why a content type's tests need the *editor* library
+
+This surprises everyone, so it is worth stating plainly: **`h5p-editor-php-library` is not
+here for the editing UI.** It is here for one small, pure, DOM-free class.
+
+Every content type ships a file called **`presave.js`** at its root. Despite living in the
+content type, that file does not run in the player — it runs inside the **editor's save
+pipeline**, computing `maxScore` when an author saves content so the host LMS knows the point
+value without instantiating the player. And it reads its helpers off `H5PEditor.Presave`:
+
+```js
+H5PPresave['H5P.TrueFalse'] = function (content, finished) {
+  var presave = H5PEditor.Presave;                        // ← lives in h5p-editor-php-library
+  if (!presave.checkNestedRequirements(content, 'content.question')) {
+    throw new presave.exceptions.InvalidContentSemanticsException('…');
+  }
+  finished({ maxScore: 1 });
+};
+```
+
+So `Presave` is a **collaborator of a file the content type ships**, and it happens to live in
+the editor repo (`scripts/h5peditor-pre-save.js`). Nothing about the editor runtime, DOM, or
+UI comes along — the curated `src/presave.js` entry supplies minimal `H5PEditor.libraryFromString`
+/ `H5PEditor.t` fallbacks so the class works standalone.
+
+Which tier uses which:
+
+| Tier | Uses the real package? | How |
+|---|---|---|
+| **unit** (`tests/unit/presave.spec.js`) | ❌ no | `makePresaveStub()` from this package |
+| **integration** (`tests/integration/presave-real.spec.js`) | ✅ yes | `loadRealCore({ presave: true })` |
+| **parity** (this package's integration tier) | ✅ yes | the Presave contract, run against the real class |
+
+**Content types never `require('h5p-editor-php-library')` directly** — they always go through
+`loadRealCore`. It is therefore a dependency of *this* package, and consumers get it
+transitively. See "Consuming this package + the real core" below.
+
 ## `loadRealCore(opts)`
 
 The bridge from a test to the real implementations. **Presence-gated** — it never throws when
