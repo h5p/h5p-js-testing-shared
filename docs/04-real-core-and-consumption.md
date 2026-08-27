@@ -17,6 +17,29 @@ Both install **no-build**: `npm install github:…` runs `prepare` (which they d
 the publish/build lifecycle, so a plain `require()` works with no compile step. A tight
 `files` whitelist ships only the curated surface.
 
+### Transitive real-core packages
+
+Both real-core packages are **`dependencies`** of this package (not `devDependencies`).
+`devDependencies` are not installed transitively — a consumer that `require()`s this package
+via `loadRealCore` would otherwise need to *also* declare `h5p-editor-php-library`/
+`h5p-js-library` itself purely so `npm install` fetches something nothing in the consumer's own
+code ever imports. That's exactly what happened before this was fixed: every content type
+carried a redundant `h5p-editor-php-library` devDependency whose only purpose was to make
+`loadRealCore`'s `require('h5p-editor-php-library')` resolve — plumbing that belongs to the
+package that owns `loadRealCore` and the parity suite, not to every consumer. (It also meant a
+stale copy could get vendored and accidentally committed in a consumer — see the workbench's P3
+task notes for the MultiChoice incident this caused.)
+
+Trade-offs of making them `dependencies` here:
+
+- Every consumer now installs both real-core packages even for unit-only work. Acceptable:
+  both are small, source-only, no-build.
+- The `h5p-php-library` repo → `h5p-js-library` package name mismatch (table above) becomes
+  more visible, since it's no longer something each consumer separately opts into.
+- A content type that needs `Presave` *outside* `loadRealCore` (a bespoke integration test that
+  imports the real editor lib directly) would still declare `h5p-editor-php-library` itself.
+  None currently do.
+
 ## Why a content type's tests need the *editor* library
 
 This surprises everyone, so it is worth stating plainly: **`h5p-editor-php-library` is not
@@ -51,8 +74,9 @@ Which tier uses which:
 | **parity** (this package's integration tier) | ✅ yes | the Presave contract, run against the real class |
 
 **Content types never `require('h5p-editor-php-library')` directly** — they always go through
-`loadRealCore`. It is therefore a dependency of *this* package, and consumers get it
-transitively. See "Consuming this package + the real core" below.
+`loadRealCore`. It is therefore a dependency of *this* package (both real-core packages are —
+see "Transitive real-core packages" below), and consumers get them transitively without ever
+declaring them.
 
 ## `loadRealCore(opts)`
 
@@ -86,13 +110,12 @@ before(function () {
 Nothing here is published to npm — everything is consumed via **GitHub URLs**.
 
 ```jsonc
-// a content type's package.json  (devDependencies)
-"h5p-js-testing-shared":   "github:h5p/h5p-js-testing-shared",           // this package (root URL = default branch)
-"h5p-editor-php-library":  "github:h5p/h5p-editor-php-library#<ref>",    // only if you write your own Presave integration test
+// a content type's package.json (devDependencies) — the only entry needed
+"h5p-js-testing-shared": "github:h5p/h5p-js-testing-shared",
 ```
 
 ```jsonc
-// this package's own devDependencies (for its parity suite)
+// this package's own dependencies (for its parity suite, and transitively for consumers)
 "h5p-js-library":          "github:h5p/h5p-php-library#<ref>",
 "h5p-editor-php-library":  "github:h5p/h5p-editor-php-library#<ref>",
 ```
@@ -110,8 +133,46 @@ Nothing here is published to npm — everything is consumed via **GitHub URLs**.
 ### Standalone caveat
 
 A content type is only **solo-installable** if *every* GitHub ref it depends on is resolvable
-(pushed + public). Inside the monorepo, sibling packages resolve via the `libraries/*`
-workspace even before they're pushed; a truly standalone checkout needs the pushed refs.
+(pushed + public) — including this package's own `main`. Any local, unpushed edit to this
+package (a dependency-shape change, a version bump, a doc update) is invisible to a solo
+checkout, and to any in-workspace content type that isn't using the local-linking setup below,
+until it's pushed.
+
+## Local development: linking the workspace copy
+
+The `github:` spec above is what makes a content type solo-installable, but it has a real cost
+**inside this monorepo**: `github:` is not a semver range, so npm workspaces does **not**
+auto-link a sibling workspace package for it the way it would for e.g. `"^0.2.0"`. Verified
+directly: even though `libraries/h5p-js-testing-shared` sits right next to every content type as
+a workspace member, each content type's own `node_modules/h5p-js-testing-shared` gets its own
+separately-fetched, non-symlinked copy of whatever is currently pushed to `origin/main`. Editing
+the live checkout under `libraries/h5p-js-testing-shared` has **no effect** on any content
+type's tests until that edit is pushed and reinstalled.
+
+Two mechanisms were tried and rejected before landing on the one below:
+
+- **Root-level `overrides`** (`{ "h5p-js-testing-shared": "file:libraries/h5p-js-testing-shared" }`)
+  — `npm install` hard-fails with `EOVERRIDE: conflicts with direct dependency`. npm refuses an
+  override that targets a package which is itself a workspace member.
+- **Manual `npm link`** — works the moment you run it, but does not survive the next plain
+  `npm install`: a fresh install re-fetches and re-vendors each content type's own copy from
+  GitHub, silently undoing the link. Not durable enough to rely on.
+
+What actually works: a small idempotent script, run explicitly (not as a `postinstall` hook —
+both this repo and the workbench scaffold set `ignore-scripts=true` deliberately, as a
+supply-chain guard against arbitrary lifecycle scripts from any dependency, and this task does
+not touch that), that replaces each content type's vendored copy with a symlink to the live
+workspace checkout:
+
+```bash
+npm run link:js-testing
+```
+
+Run it once after `npm install` (and again any time you suspect it's gone stale, e.g. after
+adding a new content type). It's safe to re-run — it's a no-op for anything already correctly
+symlinked, and it no-ops entirely outside this monorepo (a solo checkout has no
+`libraries/h5p-js-testing-shared` to link to, so it just keeps npm's normal GitHub-fetched
+copy). See `scripts/link-js-testing.sh`.
 
 ## CI
 
